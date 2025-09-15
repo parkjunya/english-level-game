@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>لعبة تحديد المستوى – 100 كلمة / 10 شاشات</title>
+  <style>
+    :root{
+      --primary:#0551d9; /* أزرق 51Talk */
+      --yellow:#ffed6e;  /* أصفر هادئ */
+      --ink:#000000;     /* أسود للنص */
+      --bg:#ffffff;      /* خلفية فاتحة */
+      --accent:#FFE214;  /* أصفر قوي */
+      --sky:#83c9e4;     /* أزرق فاتح */
+      --muted:#38527a;   /* نص ثانوي */
+      --card:#f7f9ff;    /* خلفية كروت */
+      --border:#dbe7ff;  /* حدود خفيفة */
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{margin:0;background:linear-gradient(180deg,#ffffff 0%, #f3f8ff 60%, #eef6ff 100%);color:var(--ink);font-family:system-ui,-apple-system,Segoe UI,Roboto,Inter,"Noto Kufi Arabic",Tahoma,Arial,sans-serif}
+    .wrap{max-width:980px;margin:auto;padding:20px}
+    .card{background:var(--card);border:1px solid var(--border);border-radius:18px;box-shadow:0 8px 28px rgba(5,81,217,.08)}
+    .pad{padding:18px}
+    h1{font-size:clamp(22px,3vw,30px);margin:0 0 6px;color:var(--primary)}
+    .muted{color:var(--muted)}
+    textarea{width:100%;min-height:180px;background:#fff;border:2px dashed var(--sky);border-radius:14px;padding:12px;font-size:15px}
+    .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+    button{appearance:none;border:0;border-radius:12px;padding:11px 14px;font-size:15px;cursor:pointer;font-weight:800}
+    .btn{background:var(--primary);color:#fff}
+    .btn.ghost{background:transparent;border:2px solid var(--primary);color:var(--primary)}
+    .btn.secondary{background:var(--yellow);color:#1a1a1a}
+    .btn.light{background:#fff;border:1px solid var(--border);color:#0f172a}
+    .topbar{display:flex;gap:10px;align-items:center;justify-content:space-between;background:linear-gradient(90deg,var(--primary),#2f6bff);color:#fff;border-radius:14px;padding:10px 12px}
+    .badge{display:inline-flex;align-items:center;gap:8px;padding:6px 10px;border-radius:999px;background:#fff;color:#1a1a1a;border:1px solid var(--border);font-size:12px}
+    .progress{height:12px;background:#e8f0ff;border-radius:999px;overflow:hidden;border:1px solid var(--border)}
+    .progress>span{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--yellow),var(--accent));transition:width .25s ease}
+    .grid-words{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+    @media(min-width:700px){.grid-words{grid-template-columns:repeat(5,1fr)}}
+    .word{user-select:none; text-align:center; padding:14px 10px; border-radius:14px; background:#ffffff; border:2px solid var(--border); box-shadow:0 6px 14px rgba(0,0,0,.04); font-weight:900; letter-spacing:.2px;}
+    .word:hover{border-color:var(--sky)}
+    .word.selected{background:linear-gradient(180deg,var(--yellow),#ffe14a); border-color:#ffd300; box-shadow:0 6px 18px rgba(255,225,20,.35)}
+    .section-title{font-weight:900;color:#0f172a;margin:6px 0}
+    .foot{display:flex;justify-content:space-between;align-items:center;gap:10px}
+    .table{width:100%;border-collapse:collapse;border:1px solid var(--border);border-radius:12px;overflow:hidden}
+    .table th,.table td{border-bottom:1px solid var(--border);padding:10px 12px;text-align:center}
+    .table th{background:#f0f6ff}
+    .note{font-size:12px;color:#475569}
+    .pill{padding:.25rem .6rem;border-radius:999px;background:#eef6ff;border:1px solid var(--border);font-weight:700}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card pad" id="screen-setup">
+      <h1>لعبة تحديد المستوى – 10 كلمات × 10 شاشات</h1>
+      <p class="muted">اللعبة تعرض 10 كلمات كل مرة (مجموع 100). اللاعب يحدد الكلمات التي يعرفها (تحديد متعدد)، ثم يضغط «التالي». النتيجة تتجمع تلقائيًا ويظهر مستواه في النهاية.</p>
+
+      <div class="section-title">قائمة الكلمات</div>
+      <p class="note">الصقي حتى 100 كلمة إنجليزية (سطر لكل كلمة). لو أقل من 100، بنمشي على عدد الصفحات المطلوبة حسب المتاح (كل صفحة 10 كلمات).</p>
+      <textarea id="wordsTa" spellcheck="false"></textarea>
+
+      <div class="row" style="margin-top:10px">
+        <button class="btn" id="startBtn">ابدأ الاختبار</button>
+        <button class="btn light" id="loadSample">تحميل عينة 100 كلمة</button>
+        <button class="btn ghost" id="shuffleBtn">خلط الكلمات</button>
+        <button class="btn ghost" id="clearBtn">مسح</button>
+      </div>
+
+      <div style="margin-top:14px">
+        <span class="badge">الألوان بهوية 51Talk: <span class="pill">#0551d9</span> <span class="pill">#ffed6e</span> <span class="pill">#ffffff</span> <span class="pill">#000000</span> <span class="pill">#FFE214</span> <span class="pill">#83c9e4</span></span>
+      </div>
+
+      <div style="margin-top:16px">
+        <table class="table" aria-label="CEFR mapping table">
+          <thead><tr><th>النسبة %</th><th>المستوى</th><th>وصف</th></tr></thead>
+          <tbody id="mapTable"></tbody>
+        </table>
+        <p class="note">مضبوط بحيث 68% ⇢ B1. تقدرين تغيّرين الحدود من الكود.</p>
+      </div>
+    </div>
+
+    <div class="card pad" id="screen-quiz" style="display:none">
+      <div class="topbar">
+        <div class="row">
+          <span class="badge">الصفحة <strong id="pageNo">1</strong>/<span id="pageCount">10</span></span>
+          <span class="badge">الكلمات في هذه الصفحة: <strong>10</strong></span>
+        </div>
+        <div class="row">
+          <span class="badge">المعروفة حتى الآن: <strong id="knownSoFar">0</strong></span>
+          <span class="badge">الإجمالي المحدد: <strong id="selectedThisPage">0</strong></span>
+        </div>
+      </div>
+
+      <div class="progress" style="margin:12px 0"><span id="bar"></span></div>
+
+      <div class="grid-words" id="wordsGrid"></div>
+
+      <div class="foot" style="margin-top:14px">
+        <button class="btn light" id="prevBtn">السابق</button>
+        <div class="row">
+          <button class="btn secondary" id="clearPage">إلغاء تحديد الصفحة</button>
+          <button class="btn" id="nextBtn">التالي</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card pad" id="screen-result" style="display:none">
+      <div class="row" style="justify-content:space-between">
+        <div class="section-title">النتيجة النهائية</div>
+        <button class="btn light" id="redoBtn">إعادة من جديد</button>
+      </div>
+
+      <div class="row" style="flex-wrap:wrap; gap:12px; margin:8px 0 12px">
+        <span class="badge">عدد الكلمات: <strong id="resTotal">0</strong></span>
+        <span class="badge">عرفتها: <strong id="resKnown">0</strong></span>
+        <span class="badge">النسبة: <strong id="resPct">0%</strong></span>
+        <span class="badge">مستوى CEFR: <strong id="resLevel">B1</strong></span>
+      </div>
+
+      <table class="table" aria-label="CEFR mapping final">
+        <thead><tr><th>النسبة %</th><th>المستوى</th><th>وصف</th></tr></thead>
+        <tbody id="mapTable2"></tbody>
+      </table>
+
+      <div class="row" style="margin-top:12px">
+        <button class="btn" id="downloadCsv">تنزيل النتائج CSV</button>
+        <button class="btn ghost" id="downloadJson">تنزيل النتائج JSON</button>
+      </div>
+
+      <details style="margin-top:14px">
+        <summary>عرض الكلمات غير المعروفة</summary>
+        <ul id="unknownList"></ul>
+      </details>
+    </div>
+  </div>
+
+  <script>
+    // --- CEFR mapping (kept so 68% -> B1) ---
+    const LEVELS = [
+      {range:[0,20],   code:'A1', desc:'مبتدئ – أساسيات جداً'},
+      {range:[21,40],  code:'A2', desc:'مبتدئ أعلى – عبارات يومية'},
+      {range:[41,70],  code:'B1', desc:'مستخدم مستقل – متوسط'},
+      {range:[71,85],  code:'B2', desc:'مستقل متقدم – فوق المتوسط'},
+      {range:[86,95],  code:'C1', desc:'متقدم – طلاقة أكاديمية'},
+      {range:[96,100], code:'C2', desc:'إتقان – شبه أصلي'}
+    ];
+
+    function levelFromPct(p){
+      for(const L of LEVELS){ const [a,b]=L.range; if(p>=a && p<=b) return L; }
+      return {code:'—', desc:'—', range:[0,0]};
+    }
+
+    const mapTable  = document.getElementById('mapTable');
+    const mapTable2 = document.getElementById('mapTable2');
+    function renderMapping(tbl){
+      tbl.innerHTML = '';
+      LEVELS.forEach(L=>{
+        const tr=document.createElement('tr');
+        tr.innerHTML = `<td>${L.range[0]}–${L.range[1]}%</td><td><strong>${L.code}</strong></td><td>${L.desc}</td>`;
+        tbl.appendChild(tr);
+      });
+    }
+    renderMapping(mapTable); renderMapping(mapTable2);
+
+    // Sample 100 words (replace with calibrated list if needed)
+    const SAMPLE_100 = [
+      'ability','about','above','accept','across','action','activity','actually','address','adult','advice','affect','after','again','against','age','agree','air','almost','alone','along','already','also','always','amount','analysis','animal','another','answer','anyone','anything','appear','area','argue','around','arrive','art','article','ask','attack','author','available','average','avoid','away','back','because','become','before','begin','behind','believe','benefit','best','better','between','beyond','big','body','book','both','break','bring','build','business','call','capital','care','carry','cause','center','century','certain','chance','change','child','choose','city','class','clear','close','cold','college','common','community','company','compare','complete','computer','concern','condition','consider','continue','control','cost','could','country','course','create','culture','customer','cut','data','decide'
+    ];
+
+    // DOM
+    const setup = document.getElementById('screen-setup');
+    const quiz  = document.getElementById('screen-quiz');
+    const result= document.getElementById('screen-result');
+
+    const wordsTa = document.getElementById('wordsTa');
+    const startBtn= document.getElementById('startBtn');
+    const loadSample=document.getElementById('loadSample');
+    const shuffleBtn=document.getElementById('shuffleBtn');
+    const clearBtn=document.getElementById('clearBtn');
+
+    const pageNo   = document.getElementById('pageNo');
+    const pageCount= document.getElementById('pageCount');
+    const knownSoFar=document.getElementById('knownSoFar');
+    const selectedThisPage=document.getElementById('selectedThisPage');
+    const bar = document.getElementById('bar');
+    const wordsGrid = document.getElementById('wordsGrid');
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const clearPage = document.getElementById('clearPage');
+
+    const resTotal=document.getElementById('resTotal');
+    const resKnown=document.getElementById('resKnown');
+    const resPct  =document.getElementById('resPct');
+    const resLevel=document.getElementById('resLevel');
+    const unknownList=document.getElementById('unknownList');
+    const redoBtn =document.getElementById('redoBtn');
+    const downloadCsv=document.getElementById('downloadCsv');
+    const downloadJson=document.getElementById('downloadJson');
+
+    // State
+    let words=[];       // flat list
+    let pages=[];       // array of arrays (10 words each)
+    let pageIndex=0;    // current page
+    let selections=[];  // boolean per word (length = words.length)
+
+    function parseWords(text){
+      return text.split(/?
+/).map(w=>w.trim()).filter(Boolean);
+    }
+
+    function shuffle(arr){
+      for(let j=arr.length-1;j>0;j--){const k=Math.floor(Math.random()*(j+1));[arr[j],arr[k]]=[arr[k],arr[j]]}
+      return arr;
+    }
+
+    function chunk(arr, size){
+      const out=[]; for(let i=0;i<arr.length;i+=size) out.push(arr.slice(i,i+size)); return out;
+    }
+
+    function start(){
+      const list = parseWords(wordsTa.value);
+      if(list.length<10){ alert('أدخلي على الأقل 10 كلمات. يُفضّل 100.'); return; }
+      words = list.slice(0,100); // حد أقصى 100
+      // إذا تبين تصاعد صعوبة، رتّبي القائمة مسبقًا حسب الصعوبة، كل 10 تصير أصعب.
+      pages = chunk(words,10);
+      selections = new Array(words.length).fill(false);
+      pageIndex = 0;
+      setup.style.display='none'; result.style.display='none'; quiz.style.display='block';
+      renderPage();
+    }
+
+    function renderPage(){
+      const totalPages = pages.length;
+      pageCount.textContent = String(totalPages);
+      pageNo.textContent = String(pageIndex+1);
+      const pageWords = pages[pageIndex] || [];
+
+      // Build grid
+      wordsGrid.innerHTML='';
+      pageWords.forEach((w,idxOnPage)=>{
+        const globalIdx = pageIndex*10 + idxOnPage;
+        const btn = document.createElement('button');
+        btn.className = 'word' + (selections[globalIdx]?' selected':'');
+        btn.textContent = w;
+        btn.addEventListener('click', ()=>{
+          selections[globalIdx] = !selections[globalIdx];
+          btn.classList.toggle('selected');
+          updateTopbar();
+        });
+        wordsGrid.appendChild(btn);
+      });
+
+      updateTopbar();
+      bar.style.width = ((pageIndex)/(pages.length)*100).toFixed(1)+'%';
+
+      prevBtn.disabled = (pageIndex===0);
+      nextBtn.textContent = (pageIndex===pages.length-1)? 'إنهاء' : 'التالي';
+    }
+
+    function updateTopbar(){
+      const known = selections.filter(Boolean).length;
+      knownSoFar.textContent = String(known);
+      // Count page selections
+      const startIdx = pageIndex*10;
+      const endIdx   = Math.min(startIdx+10, words.length);
+      let pageSel=0; for(let i=startIdx;i<endIdx;i++){ if(selections[i]) pageSel++; }
+      selectedThisPage.textContent = String(pageSel);
+    }
+
+    function clearCurrentPage(){
+      const startIdx = pageIndex*10;
+      const endIdx   = Math.min(startIdx+10, words.length);
+      for(let i=startIdx;i<endIdx;i++){ selections[i]=false; }
+      renderPage();
+    }
+
+    function prev(){ if(pageIndex>0){ pageIndex--; renderPage(); } }
+
+    function next(){
+      if(pageIndex < pages.length-1){
+        pageIndex++; renderPage();
+      } else { finish(); }
+    }
+
+    function finish(){
+      const total = words.length;
+      const known = selections.filter(Boolean).length;
+      const pct   = total? Math.round((known/total)*100) : 0;
+      const L = levelFromPct(pct);
+
+      resTotal.textContent = String(total);
+      resKnown.textContent = String(known);
+      resPct.textContent   = pct+'%';
+      resLevel.textContent = L.code;
+
+      unknownList.innerHTML='';
+      words.forEach((w,idx)=>{ if(!selections[idx]){ const li=document.createElement('li'); li.textContent=w; unknownList.appendChild(li); } });
+
+      quiz.style.display='none'; result.style.display='block';
+      bar.style.width = '100%';
+    }
+
+    function download(filename, text){
+      const a = document.createElement('a');
+      a.href = 'data:text/plain;charset=utf-8,'+encodeURIComponent(text);
+      a.download = filename; a.style.display='none'; document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    }
+
+    // Events
+    startBtn.addEventListener('click', start);
+    loadSample.addEventListener('click', ()=>{ wordsTa.value = SAMPLE_100.join('
+'); });
+    shuffleBtn.addEventListener('click', ()=>{ const list=parseWords(wordsTa.value); if(!list.length){alert('أدخلي كلمات أولاً.');return;} wordsTa.value=shuffle(list).join('
+'); });
+    clearBtn.addEventListener('click', ()=>{ wordsTa.value=''; wordsTa.focus(); });
+
+    prevBtn.addEventListener('click', prev);
+    nextBtn.addEventListener('click', next);
+    clearPage.addEventListener('click', clearCurrentPage);
+
+    redoBtn.addEventListener('click', ()=>{ result.style.display='none'; setup.style.display='block'; });
+
+    downloadCsv.addEventListener('click', ()=>{
+      let csv = 'word,known\n';
+      words.forEach((w,i)=>{ csv += `${JSON.stringify(w)},${selections[i]?1:0}\n`; });
+      const total = words.length; const known = selections.filter(Boolean).length; const pct= total? Math.round(known/total*100):0; const L=levelFromPct(pct);
+      csv += `\nTOTAL,${known}/${total} (${pct}%),${L.code}`;
+      download('vocab_result.csv', csv);
+    });
+
+    downloadJson.addEventListener('click', ()=>{
+      const total = words.length; const known = selections.filter(Boolean).length; const pct= total? Math.round(known/total*100):0; const L=levelFromPct(pct);
+      const payload = { total, known, percent:pct, level:L.code, level_desc:L.desc, items: words.map((w,i)=>({word:w, known: !!selections[i]})) };
+      download('vocab_result.json', JSON.stringify(payload, null, 2));
+    });
+
+    // Prefill for demo
+    wordsTa.value = SAMPLE_100.join('
+');
+  </script>
+</body>
+</html>
